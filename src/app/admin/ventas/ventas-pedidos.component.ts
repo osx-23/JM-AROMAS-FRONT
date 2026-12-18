@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { QRCodeWriter, BarcodeFormat } from '@zxing/library';
+import { abrirTicket, AnchoTicket, guardarAnchoTicket, leerAnchoTicket } from './ticket-termico';
 import { AuthService } from '../../auth/auth.service';
 import { environment } from '../../../environments/environment';
 import { AdminPedidosWhatsappComponent } from '../pagos/admin-pedidos-whatsapp.component';
@@ -75,7 +75,10 @@ interface Ticket extends Venta {
                 <td>{{a.precioUnitario | currency:'PEN'}}</td><td>{{a.totalLinea | currency:'PEN'}}</td></tr></tbody>
             </table>
             <p><strong>Total: {{t.total | currency:'PEN'}}</strong></p>
-            <button type="button" (click)="imprimir(t)">Imprimir o guardar ticket en PDF</button>
+            <div class="formato-ticket">
+              <label>Papel térmico <select [(ngModel)]="anchoTicket" (ngModelChange)="cambiarAncho($event)"><option [ngValue]="58">58 mm</option><option [ngValue]="80">80 mm</option></select></label>
+              <button type="button" (click)="imprimir(t)">Imprimir / guardar PDF</button>
+            </div>
           </section>
         </section>
         <section *ngIf="canal==='WEB'">
@@ -111,6 +114,7 @@ interface Ticket extends Venta {
     .pestanas{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
     .pestanas button{white-space:nowrap;min-height:44px}
     .detalle{margin-top:20px;background:#fbf8f3}.cabecera{display:flex;justify-content:space-between;align-items:center}
+    .formato-ticket{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
     h2{font-size:19px}.ayuda{margin-top:15px}
     @media(max-width:640px){
       .pagina{padding:19px 12px 60px}
@@ -136,6 +140,7 @@ export class VentasPedidosComponent implements OnInit {
   private readonly http=inject(HttpClient);
   private readonly cdr=inject(ChangeDetectorRef);
   private readonly api=environment.apiBaseUrl+'/admin/ventas-presenciales';
+  anchoTicket:AnchoTicket=leerAnchoTicket();
   token='';errorSesion='';error='';canal:'PRESENCIAL'|'WEB'='PRESENCIAL';
   desde='';hasta='';buscar='';medioPago='TODOS';cargando=false;cargandoDetalle=false;
   ventas:Venta[]=[];detalle:Ticket|null=null;
@@ -168,24 +173,12 @@ export class VentasPedidosComponent implements OnInit {
     catch{this.error='No se pudo obtener el detalle de la venta.';}
     finally{this.cargandoDetalle=false;this.cdr.markForCheck();}
   }
-  imprimir(t:Ticket):void{
-    const escape=(v:unknown)=>String(v??'').replace(/[&<>"']/g,
-      ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]||ch));
-    const dinero=(n:number)=>'S/ '+Number(n).toFixed(2);
-    const matriz=new QRCodeWriter().encode('https://jmaromas.shop/',BarcodeFormat.QR_CODE,37,37,new Map());
-    const rects:string[]=[];for(let y=0;y<matriz.getHeight();y++)for(let x=0;x<matriz.getWidth();x++)
-      if(matriz.get(x,y))rects.push('<rect x="'+x+'" y="'+y+'" width="1" height="1"/>');
-    const qr='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" width="38mm" height="38mm"><rect width="100%" height="100%" fill="white"/><g fill="black">'+rects.join('')+'</g></svg>';
-    const filas=t.articulos.map(a=>'<tr><td>'+escape(a.nombre)+'</td><td>'+a.cantidad+'</td><td>'+dinero(a.precioUnitario)+'</td><td>'+dinero(a.totalLinea)+'</td></tr>').join('');
-    const doc='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ticket '+escape(t.codigo)+'</title>'+
-      '<style>@page{size:80mm auto;margin:4mm}body{font:11px Arial,sans-serif;width:72mm;margin:auto;color:#111}h1,p{text-align:center}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px dashed #aaa;text-align:right;padding:5px 2px}td:first-child,th:first-child{text-align:left}.qr{text-align:center;margin:15px}svg{display:block;margin:auto}button{padding:10px}@media print{button{display:none}}</style></head>'+
-      '<body><h1>JM AROMAS</h1><p>TICKET DE VENTA · NO ES COMPROBANTE TRIBUTARIO</p><p>'+escape(t.codigo)+'</p><p>'+
-      escape(new Date(t.creadoEn).toLocaleString('es-PE'))+'</p><p>Pago: '+escape(t.medioPago)+'</p>'+
-      '<table><tr><th>Producto</th><th>Cant.</th><th>P. unit.</th><th>Total</th></tr>'+filas+'</table>'+
-      '<h2>Total: '+dinero(t.total)+'</h2><p>Gracias por tu compra.</p><div class="qr"><p>Visita nuestra tienda</p>'+qr+
-      '<p>jmaromas.shop</p></div><button onclick="window.print()">Imprimir / Guardar como PDF</button></body></html>';
-    const w=window.open('','_blank','width=420,height=700');
-    if(!w){this.error='Habilita ventanas emergentes para guardar el ticket.';return;}
-    w.document.open();w.document.write(doc);w.document.close();w.focus();
+  cambiarAncho(ancho:AnchoTicket):void {
+    this.anchoTicket=ancho;
+    guardarAnchoTicket(ancho);
+  }
+  imprimir(t:Ticket):void {
+    if(!abrirTicket(t,this.anchoTicket))
+      this.error='Habilita ventanas emergentes para imprimir o guardar el ticket.';
   }
 }

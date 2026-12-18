@@ -41,9 +41,10 @@
       <section class="panel escaner" *ngIf="vistaProductos==='registro'">
         <div class="panel-heading"><div><span class="eyebrow">ALTA DE PRODUCTOS</span>
           <h2>Buscar o registrar producto</h2>
-          <p>Usa la cámara o introduce un código para encontrar un producto existente o registrar uno nuevo.</p></div><span class="numero">01</span></div>
+          <p>Usa la cámara, el lector físico o introduce un código para encontrar o registrar un producto.</p></div><span class="numero">01</span></div>
         <div class="camara-acciones">
           <button type="button" class="boton principal" *ngIf="!camaraAbierta" (click)="abrirCamara()" [disabled]="iniciandoCamara">▣ &nbsp; Activar cámara del celular</button>
+          <button type="button" class="boton secundario" (click)="enfocarLectorInventario()" [disabled]="buscando||guardando">Usar lector físico</button>
           <button type="button" class="boton cancelar" *ngIf="camaraAbierta" (click)="cerrarCamara()">✕ Cerrar cámara</button>
           <span>Lee EAN, UPC, Code 128, etiquetas internas y Data Matrix (2D)</span>
         </div>
@@ -60,11 +61,11 @@
             <button type="button" *ngFor="let candidato of codigosDetectados" (click)="seleccionarCodigoDetectado(candidato)">{{candidato}}</button>
           </div>
         </div>
-        <div class="separador"><span>O ESCRÍBELO MANUALMENTE</span></div>
+        <div class="separador"><span>LECTOR FÍSICO O CÓDIGO MANUAL</span></div>
         <form class="form-busqueda" (ngSubmit)="buscarCodigo()">
           <label for="codigo-barras">Código de barras</label>
-          <div class="campo-boton"><input id="codigo-barras" name="codigo" [(ngModel)]="codigo" type="text" autocomplete="off" inputmode="text" placeholder="EAN, código interno o identificador de etiqueta" maxlength="64" required><button class="boton oscuro" type="submit" [disabled]="buscando">{{buscando?'Consultando...':'Buscar producto ↗'}}</button></div>
-          <small>También puedes escribir códigos cortos como 0012906. Si el código 2D contiene varios identificadores, confirma cuál corresponde al producto antes de registrarlo.</small>
+          <div class="campo-boton"><input #entradaCodigo id="codigo-barras" name="codigo" autocapitalize="off" spellcheck="false" [(ngModel)]="codigo" type="text" autocomplete="off" inputmode="text" placeholder="EAN, código interno o identificador de etiqueta" maxlength="64" required><button class="boton oscuro" type="submit" [disabled]="buscando">{{buscando?'Consultando...':'Buscar producto ↗'}}</button></div>
+          <small>Conecta el lector como teclado (HID), con Enter al finalizar. También puedes escribir un código como 0012906. Si la etiqueta 2D contiene varios identificadores, confirma cuál corresponde al producto.</small>
         </form>
       </section>
 
@@ -247,7 +248,7 @@
         <div class="panel-heading"><div>
           <span class="eyebrow">CATÁLOGO Y EXISTENCIAS</span>
           <h2>Productos registrados</h2>
-          <p>Edita productos, fotografías y descuentos; registra entradas de stock desde esta lista o usando la cámara.</p>
+          <p>Edita productos, fotografías y descuentos; registra entradas de stock desde esta lista, con el lector físico o con la cámara.</p>
         </div>
         <div class="jm-stock-heading-actions">
           <button type="button" class="jm-scan-launch"
@@ -260,9 +261,10 @@
       <section id="panel-escaner-stock" class="panel escaner jm-inline-scan" *ngIf="mostrarEscanerInventario && vistaProductos==='listado'">
         <div class="panel-heading"><div><span class="eyebrow">INGRESO DE STOCK</span>
           <h2>Buscar producto por código</h2>
-          <p>Escanea con la cámara o introduce el código para seleccionar el producto y registrar sus nuevas unidades.</p></div><span class="numero">01</span></div>
+          <p>Escanea con un lector USB/Bluetooth o con la cámara para encontrar el producto y registrar sus nuevas unidades.</p></div><span class="numero">01</span></div>
         <div class="camara-acciones">
           <button type="button" class="boton principal" *ngIf="!camaraAbierta" (click)="abrirCamara()" [disabled]="iniciandoCamara">▣ &nbsp; Activar cámara del celular</button>
+          <button type="button" class="boton secundario" (click)="enfocarLectorInventario()" [disabled]="buscando||guardando">Usar lector físico</button>
           <button type="button" class="boton cancelar" *ngIf="camaraAbierta" (click)="cerrarCamara()">✕ Cerrar cámara</button>
           <span>Lee EAN, UPC, Code 128, etiquetas internas y Data Matrix (2D)</span>
         </div>
@@ -279,11 +281,11 @@
             <button type="button" *ngFor="let candidato of codigosDetectados" (click)="seleccionarCodigoDetectado(candidato)">{{candidato}}</button>
           </div>
         </div>
-        <div class="separador"><span>O ESCRÍBELO MANUALMENTE</span></div>
+        <div class="separador"><span>LECTOR FÍSICO O CÓDIGO MANUAL</span></div>
         <form class="form-busqueda" (ngSubmit)="buscarCodigo()">
           <label for="codigo-barras">Código de barras</label>
-          <div class="campo-boton"><input id="codigo-barras" name="codigo" [(ngModel)]="codigo" type="text" autocomplete="off" inputmode="text" placeholder="EAN, código interno o identificador de etiqueta" maxlength="64" required><button class="boton oscuro" type="submit" [disabled]="buscando">{{buscando?'Consultando...':'Buscar producto ↗'}}</button></div>
-          <small>También puedes escribir códigos cortos como 0012906. Si el código 2D contiene varios identificadores, confirma cuál corresponde al producto antes de registrarlo.</small>
+          <div class="campo-boton"><input #entradaCodigo id="codigo-barras" name="codigo" autocapitalize="off" spellcheck="false" [(ngModel)]="codigo" type="text" autocomplete="off" inputmode="text" placeholder="EAN, código interno o identificador de etiqueta" maxlength="64" required><button class="boton oscuro" type="submit" [disabled]="buscando">{{buscando?'Consultando...':'Buscar producto ↗'}}</button></div>
+          <small>Conecta el lector como teclado (HID), con Enter al finalizar. También puedes escribir un código como 0012906. Si la etiqueta 2D contiene varios identificadores, confirma cuál corresponde al producto.</small>
         </form>
       </section>
 

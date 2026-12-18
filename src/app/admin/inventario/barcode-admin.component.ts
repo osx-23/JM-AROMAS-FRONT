@@ -84,6 +84,7 @@ export class BarcodeAdminComponent implements OnInit, OnDestroy {
   }
   private controls?:{stop():void | Promise<void>};
   private unsubscribeAuth?:()=>void;
+  @ViewChild('entradaCodigo') entradaCodigo?:ElementRef<HTMLInputElement>;
   @ViewChild('vistaCamara') vistaCamara?:ElementRef<HTMLVideoElement>;
 
   sesion:Session | null=null;
@@ -175,9 +176,17 @@ export class BarcodeAdminComponent implements OnInit, OnDestroy {
     }
     this.mostrarEscanerInventario = true;
     this.cdr.detectChanges();
-    void this.abrirCamara();
+    this.enfocarLectorInventario();
   }
 
+  enfocarLectorInventario():void {
+    if(this.buscando||this.guardando)return;
+    this.cerrarCamara();
+    this.cdr.detectChanges();
+    const campo=this.entradaCodigo?.nativeElement;
+    campo?.focus();
+    campo?.select();
+  }
 
   cambiarVistaProductos(vista: 'listado' | 'registro'): void {
     this.vistaProductos = vista;

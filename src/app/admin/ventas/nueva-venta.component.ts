@@ -4,7 +4,8 @@ import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
-import { BarcodeFormat, QRCodeWriter } from '@zxing/library';
+import { abrirTicket, AnchoTicket, guardarAnchoTicket, leerAnchoTicket, ticketPrueba } from './ticket-termico';
+import { codigoBusqueda, normalizarLectura, productoEscaneado } from './lector-fisico';
 import { AuthService } from '../../auth/auth.service';
 import { environment } from '../../../environments/environment';
 
@@ -37,16 +38,29 @@ interface TicketVenta {
       <h2>Buscar productos</h2>
       <div class="busqueda">
         <input aria-label="Buscar perfume" [(ngModel)]="busqueda" (ngModelChange)="limpiarResultados()" (keyup.enter)="buscar()"
-          placeholder="Nombre, SKU o código de barras" [disabled]="guardando">
-        <button type="button" (click)="buscar()" [disabled]="buscando||guardando||!token||!busqueda.trim()">
+          placeholder="Nombre, SKU o código de barras" [disabled]="guardando||buscando||procesandoCodigo">
+        <button type="button" (click)="buscar()" [disabled]="buscando||procesandoCodigo||guardando||!token||!busqueda.trim()">
           {{buscando?'Buscando…':'Buscar'}}
         </button>
       </div>
       <div class="escaneo-acciones">
-        <button type="button" class="secundario" (click)="alternarEscaner()" [disabled]="!token||guardando">
-          {{escanerActivo?'Cerrar cámara':'Escanear código de barras'}}
+        <button type="button" class="secundario" (click)="alternarEscaner()" [disabled]="!token||guardando||buscando||procesandoCodigo">
+          {{escanerActivo?'Cerrar cámara':'Usar cámara'}}
         </button>
-        <span class="ayuda">También puedes utilizar un lector de códigos USB o Bluetooth.</span>
+        <button type="button" class="secundario" (click)="enfocarLector()" [disabled]="!token||guardando||buscando||procesandoCodigo">Usar lector físico</button>
+      </div>
+      <div class="lector-fisico">
+        <label for="lector-fisico-venta">Lector de códigos USB / Bluetooth</label>
+        <div class="busqueda">
+          <input #entradaLector id="lector-fisico-venta" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false"
+            maxlength="120" [(ngModel)]="codigoLector" (keydown.enter)="enviarLectura($event)"
+            [readonly]="procesandoCodigo" [disabled]="!token||guardando||buscando" placeholder="Toca aquí y escanea">
+          <button type="button" (click)="enviarLectura()" [disabled]="!token||guardando||buscando||procesandoCodigo||!codigoLector.trim()">
+            {{procesandoCodigo?'Consultando…':'Agregar por código'}}
+          </button>
+        </div>
+        <p class="ayuda">Conecta el lector en modo teclado (HID) con Enter al finalizar. Cada lectura agrega una unidad. Espera la confirmación antes de escanear otra.</p>
+        <p class="lectura-estado" role="status" *ngIf="mensajeLectura">{{mensajeLectura}}</p>
       </div>
       <div class="camara" [hidden]="!escanerActivo">
         <video #videoEscaner autoplay muted playsinline aria-label="Cámara para escanear códigos de barras"></video>
@@ -87,15 +101,28 @@ interface TicketVenta {
       </label>
       <p class="ayuda">Al confirmar se registra la venta y se descuentan las existencias. El ticket no es una boleta electrónica.</p>
       <button class="confirmar" type="button" (click)="confirmar()"
-        [disabled]="guardando||!ventaValida||!token">
+        [disabled]="guardando||buscando||procesandoCodigo||!ventaValida||!token">
         {{guardando?'Registrando venta…':'Confirmar venta'}}
       </button>
+    </section>
+    <section class="panel equipo" *ngIf="token">
+      <h2>Impresora de tickets</h2>
+      <div class="escaneo-acciones">
+        <label class="formato-ticket">Papel térmico
+          <select [(ngModel)]="anchoTicket" (ngModelChange)="cambiarAncho($event)">
+            <option [ngValue]="58">58 mm</option>
+            <option [ngValue]="80">80 mm</option>
+          </select>
+        </label>
+        <button type="button" class="secundario" (click)="imprimirPrueba()">Imprimir prueba</button>
+      </div>
+      <p class="ayuda">Conecta e instala la impresora en tu equipo. Selecciónala en el diálogo de impresión; si no aparece, consulta su controlador o aplicación de impresión. La prueba no registra ventas.</p>
     </section>
     <section class="panel ticket" *ngIf="ticket as t">
       <h2>Venta registrada: {{t.codigo}}</h2>
       <p>Total {{t.total | currency:'PEN'}} · {{t.medioPago}}</p>
-      <button type="button" (click)="imprimirTicket()">Imprimir / guardar ticket en PDF</button>
-      <button type="button" class="secundario" (click)="nuevaVenta()">Iniciar otra venta</button>
+      <button type="button" (click)="imprimirTicket()">Imprimir ticket · {{anchoTicket}} mm / PDF</button>
+      <button type="button" class="secundario" (click)="nuevaVenta()" [disabled]="guardando||buscando||procesandoCodigo">Iniciar otra venta</button>
     </section>
   </main>
   `,
@@ -127,6 +154,11 @@ interface TicketVenta {
     .alerta{padding:14px;border-radius:10px;margin-bottom:16px}
     .error{background:#ffede9;color:#922f27}.exito{background:#eff7ed;color:#32623d}
     .ticket{border-color:#bca18c}.ticket button{margin:8px 12px 0 0}.secundario{background:#eee5dc;color:#5f422f}
+    .lector-fisico{margin-top:14px;border:1px solid #ded0c1;border-radius:12px;padding:14px;background:#fcfaf7}
+    .lector-fisico label,.formato-ticket{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+    .lector-fisico input:focus{outline:2px solid #9f7050;outline-offset:2px}
+    .lectura-estado{color:#5f422f;font-size:13px;font-weight:600;margin:8px 0 0}
+    .formato-ticket{display:flex;align-items:center;gap:10px;margin:0}
     @media(max-width:640px){
       .pagina{padding:19px 12px 65px}
       .panel{padding:16px}
@@ -146,11 +178,15 @@ interface TicketVenta {
   `]
 })
 export class NuevaVentaComponent implements OnInit, OnDestroy {
+  @ViewChild('entradaLector') entradaLector?:ElementRef<HTMLInputElement>;
+  codigoLector='';
+  mensajeLectura='';
+  anchoTicket:AnchoTicket=leerAnchoTicket();
   @ViewChild('videoEscaner') videoEscaner?:ElementRef<HTMLVideoElement>;
   escanerActivo=false;
   private lector?:BrowserMultiFormatReader;
   private controles?:IScannerControls;
-  private procesandoCodigo=false;
+  procesandoCodigo=false;
   private readonly auth=inject(AuthService);
   private readonly http=inject(HttpClient);
   private readonly cdr=inject(ChangeDetectorRef);
@@ -184,6 +220,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
   limpiarResultados():void {this.resultados=[];this.buscado=false;}
   async alternarEscaner():Promise<void> {
     if(this.escanerActivo){this.cerrarEscaner();return;}
+    if(this.guardando||this.buscando||this.procesandoCodigo)return;
     if(!navigator.mediaDevices?.getUserMedia){
       this.error='La cámara no está disponible. Utiliza HTTPS y un navegador compatible.';
       return;
@@ -219,27 +256,58 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     }
     this.cdr.markForCheck();
   }
+  enfocarLector():void {
+    this.cerrarEscaner();
+    this.entradaLector?.nativeElement.focus();
+  }
+  async enviarLectura(event?:Event):Promise<void> {
+    event?.preventDefault();
+    if(!this.token||this.guardando||this.buscando||this.procesandoCodigo)return;
+    const valor=this.codigoLector.trim();
+    if(!valor)return;
+    this.codigoLector='';
+    await this.procesarCodigo(valor);
+    this.enfocarLector();
+  }
   private async procesarCodigo(codigo:string):Promise<void> {
-    const valor=codigo.trim();
-    if(!valor||this.procesandoCodigo)return;
+    const valor=normalizarLectura(codigo);
+    if(!valor||!this.token||this.guardando||this.buscando||this.procesandoCodigo)return;
+    if(!/^[A-Z0-9._-]{1,120}$/.test(valor)){
+      this.error='Código no válido o etiqueta con varios datos. Busca el código individual del producto.';
+      this.mensajeLectura=this.error;
+      return;
+    }
     this.procesandoCodigo=true;
     this.cerrarEscaner();
-    this.busqueda=valor;
-    await this.buscar();
-    const producto=this.resultados.find(p=>p.codigoBarras===valor||p.sku===valor);
-    if(producto){
-      this.agregar(producto);
-      this.mensaje=producto.nombre+' agregado a la venta.';
-    }else if(!this.error){
-      this.error='No se encontró un producto con el código escaneado: '+valor;
+    this.error='';this.mensaje='';this.mensajeLectura='Consultando '+valor+'…';
+    this.limpiarResultados();
+    try {
+      const consultar=(termino:string)=>firstValueFrom(this.http.get<ProductoVenta[]>(this.api+'/productos',{
+        headers:this.headers(),params:new HttpParams().set('buscar',termino)
+      }));
+      const normalizado=codigoBusqueda(valor);
+      const encontrados=await consultar(normalizado);
+      // Si el UPC se guardó como EAN-13, el cero inicial no debe perderse.
+      let producto=productoEscaneado(encontrados,valor);
+      if(!producto&&normalizado!==valor)producto=productoEscaneado(await consultar(valor),valor);
+      if(!producto){
+        this.error='No se encontró un producto único con el código '+valor+'.';
+      }else if(this.agregar(producto)){
+        this.mensaje=producto.nombre+' agregado a la venta.';
+      }
+      this.mensajeLectura=this.error||this.mensaje;
+    }catch{
+      this.error='No fue posible consultar el código. Verifica tu conexión y vuelve a escanear.';
+      this.mensajeLectura=this.error;
+    }finally{
+      this.procesandoCodigo=false;
+      this.cdr.markForCheck();
     }
-    this.procesandoCodigo=false;
-    this.cdr.markForCheck();
   }
   async buscar():Promise<void> {
     const termino=this.busqueda.trim();
-    if(!this.token||this.buscando||!termino)return;
-    this.buscando=true;this.error='';
+    if(!this.token||this.buscando||this.guardando||this.procesandoCodigo||!termino)return;
+    this.buscando=true;this.error='';this.mensaje='';this.mensajeLectura='';
     try{
       this.resultados=await firstValueFrom(this.http.get<ProductoVenta[]>(this.api+'/productos',{
         headers:this.headers(),params:new HttpParams().set('buscar',termino)
@@ -249,14 +317,20 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
       this.error='No fue posible consultar productos. Verifica tu conexión y permisos.';
     }finally{this.buscando=false;this.cdr.markForCheck();}
   }
-  agregar(p:ProductoVenta):void {
-    if(this.guardando||p.stock<1)return;
+  agregar(p:ProductoVenta):boolean {
+    if(this.guardando)return false;
     const linea=this.carrito.find(x=>x.producto.id===p.id);
-    if(linea){if(linea.cantidad<p.stock)linea.cantidad++;else this.error='Stock insuficiente.';}
+    if(p.stock<1||(linea&&linea.cantidad>=p.stock)){
+      this.error='Stock insuficiente para '+p.nombre+'.';
+      return false;
+    }
+    this.error='';
+    if(linea){linea.producto=p;linea.cantidad++;}
     else this.carrito.push({producto:p,cantidad:1});
     this.ticket=null;
     this.busqueda='';
     this.limpiarResultados();
+    return true;
   }
   quitar(id:string):void {
     this.carrito=this.carrito.filter(x=>x.producto.id!==id);
@@ -265,7 +339,8 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     this.error=this.ventaValida||!this.carrito.length?'':'Revisa las cantidades disponibles.';
   }
   async confirmar():Promise<void> {
-    if(this.guardando||!this.ventaValida||!this.token)return;
+    if(this.guardando||this.buscando||this.procesandoCodigo||!this.ventaValida||!this.token)return;
+    this.cerrarEscaner();
     if(!window.confirm('¿Registrar esta venta presencial y descontar las unidades del inventario?'))return;
     this.guardando=true;this.error='';this.mensaje='';
     try{
@@ -274,6 +349,7 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
         articulos:this.carrito.map(x=>({productoId:x.producto.id,cantidad:x.cantidad}))
       },{headers:this.headers()}));
       this.mensaje='Venta registrada. Ya puedes imprimir o guardar el ticket.';
+      this.codigoLector='';this.mensajeLectura='';
       this.carrito=[];
       this.idempotencia=crypto.randomUUID();
       this.busqueda='';
@@ -288,43 +364,19 @@ export class NuevaVentaComponent implements OnInit, OnDestroy {
     this.cerrarEscaner();
     this.busqueda='';this.limpiarResultados();
     this.ticket=null;this.carrito=[];this.mensaje='';this.error='';
+    this.codigoLector='';this.mensajeLectura='';
     this.idempotencia=crypto.randomUUID();this.medioPago='EFECTIVO';
   }
+  cambiarAncho(ancho:AnchoTicket):void {
+    this.anchoTicket=ancho;
+    guardarAnchoTicket(ancho);
+  }
   imprimirTicket():void {
-    if(!this.ticket)return;
-    const t=this.ticket;
-    const escape=(v:unknown)=>String(v??'').replace(/[&<>"']/g,
-      ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]||ch));
-    const dinero=(v:number)=>'S/ '+Number(v).toFixed(2);
-    const urlTienda='https://jmaromas.shop/';
-    const matriz=new QRCodeWriter().encode(urlTienda,BarcodeFormat.QR_CODE,37,37,new Map());
-    const cuadrados:string[]=[];
-    for(let y=0;y<matriz.getHeight();y++){
-      for(let x=0;x<matriz.getWidth();x++){
-        if(matriz.get(x,y))cuadrados.push('<rect x="'+x+'" y="'+y+'" width="1" height="1"/>');
-      }
-    }
-    const qr='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+matriz.getWidth()+' '+matriz.getHeight()+'" width="38mm" height="38mm" role="img" aria-label="QR para visitar JM Aromas" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><g fill="black">'+cuadrados.join('')+'</g></svg>';
-    const filas=t.articulos.map(a=>`<tr><td>${escape(a.nombre)}<small>${escape(a.sku)}</small></td><td>${a.cantidad}</td><td>${dinero(a.precioUnitario)}</td><td>${dinero(a.totalLinea)}</td></tr>`).join('');
-    const doc=`<!doctype html><html lang="es"><head><meta charset="utf-8">
-      <title>Ticket ${escape(t.codigo)}</title>
-      <style>@page{size:80mm auto;margin:4mm}body{font:11px Arial,sans-serif;color:#111;width:72mm;margin:auto}
-      h1,p{text-align:center;margin:5px}h1{font-size:18px}table{width:100%;border-collapse:collapse;margin-top:15px}
-      th,td{border-bottom:1px dashed #aaa;text-align:right;padding:6px 2px;vertical-align:top}
-      th:first-child,td:first-child{text-align:left}small{display:block;color:#555}
-      .total{text-align:right;font-size:16px;font-weight:bold;margin:13px 0}
-      .nota{text-align:center;margin-top:22px;font-size:10px}.qr{text-align:center;margin-top:13px;break-inside:avoid}.qr p{font-size:10px;margin:5px 0}.qr svg{display:block;margin:5px auto}
-      @media screen{body{padding:18px}button{padding:10px;margin-top:15px}}@media print{button{display:none}}</style></head>
-      <body><h1>JM AROMAS</h1><p>TICKET DE VENTA · NO ES COMPROBANTE TRIBUTARIO</p>
-      <p>Venta: ${escape(t.codigo)}</p><p>${escape(new Date(t.creadoEn).toLocaleString('es-PE'))}</p>
-      <p>Medio de pago: ${escape(t.medioPago)}</p>
-      <table><thead><tr><th>Producto</th><th>Cant.</th><th>P. unit.</th><th>Importe</th></tr></thead>
-      <tbody>${filas}</tbody></table><div class="total">TOTAL: ${dinero(t.total)}</div>
-      <p class="nota">Gracias por tu compra.</p><div class="qr"><p>Escanea y visita nuestra tienda online</p>${qr}<p>${escape(urlTienda)}</p></div>
-      <button onclick="window.print()">Imprimir / Guardar como PDF</button></body></html>`;
-    const ventana=window.open('','_blank','width=420,height=700');
-    if(!ventana){this.error='Habilita las ventanas emergentes para imprimir el ticket.';return;}
-    ventana.document.open();ventana.document.write(doc);ventana.document.close();ventana.focus();
-    // El diálogo de impresión permite usar la opción «Guardar como PDF».
+    if(this.ticket&&!abrirTicket(this.ticket,this.anchoTicket))
+      this.error='Habilita las ventanas emergentes para imprimir el ticket.';
+  }
+  imprimirPrueba():void {
+    if(!abrirTicket(ticketPrueba(),this.anchoTicket,true))
+      this.error='Habilita las ventanas emergentes para imprimir la prueba.';
   }
 }
