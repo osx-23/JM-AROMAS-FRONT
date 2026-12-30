@@ -1,0 +1,108 @@
+<section class="png-page">
+  <header class="png-header">
+    <div>
+      <h1>Generador de estados PNG</h1>
+      <p>Crea una imagen vertical (1080×1920) con la foto, nombre y precio del producto para subirla manualmente a WhatsApp sin riesgo.</p>
+    </div>
+  </header>
+
+  <div *ngIf="error" class="alerta alerta-error" role="alert">{{ error }}</div>
+  <div *ngIf="mensaje" class="alerta alerta-ok" role="status">{{ mensaje }}</div>
+  <div *ngIf="avisoCors" class="alerta alerta-warn" role="status">
+    Esta foto remota no permite exportación directa por CORS. Usa el botón <strong>Subir foto</strong> para cargarla desde tu equipo.
+  </div>
+
+  <div class="png-grid">
+    <div class="png-card">
+      <h2>Datos del producto</h2>
+
+      <label class="campo">
+        <span>Elegir producto del catálogo</span>
+        <select [(ngModel)]="productoId" name="productoId" (change)="alSeleccionarProducto()" [disabled]="cargando">
+          <option value="">— Personalizado —</option>
+          <option *ngFor="let p of productos" [value]="p.id">
+            {{ p.nombre }} · S/ {{ p.precio | number:'1.2-2' }}
+          </option>
+        </select>
+      </label>
+
+      <div *ngIf="imagenesDisponibles.length > 1" class="campo">
+        <span>Elegir foto del producto</span>
+        <div class="miniaturas">
+          <button *ngFor="let url of imagenesDisponibles" type="button"
+            class="miniatura-btn" [class.activa]="imagenSeleccionadaUrl === url && !imagenLocalDataUrl"
+            (click)="seleccionarImagen(url)">
+            <img [src]="url" alt="Foto del producto" />
+          </button>
+        </div>
+      </div>
+
+      <div class="campo">
+        <span>Subir foto desde tu equipo (opcional)</span>
+        <input type="file" accept="image/*" (change)="subirImagenLocal($event)" />
+      </div>
+
+      <div class="campo">
+        <span>Estilo de plantilla</span>
+        <div class="temas">
+          <button *ngFor="let t of temas" type="button"
+            class="tema-btn" [class.activo]="temaId === t.id"
+            (click)="seleccionarTema(t.id)">
+            <span class="muestra" [style.background]="t.fondoBottom" [style.borderColor]="t.acento"></span>
+            {{ t.nombre }}
+          </button>
+        </div>
+      </div>
+
+      <label class="campo">
+        <span>Nombre del producto</span>
+        <input type="text" [(ngModel)]="nombre" name="nombre" maxlength="70" (ngModelChange)="dibujar()" />
+      </label>
+
+      <div class="fila-dos">
+        <label class="campo">
+          <span>Marca</span>
+          <input type="text" [(ngModel)]="marca" name="marca" maxlength="32" (ngModelChange)="dibujar()" />
+        </label>
+        <label class="campo">
+          <span>Etiqueta superior</span>
+          <input type="text" [(ngModel)]="etiqueta" name="etiqueta" maxlength="26" (ngModelChange)="dibujar()" />
+        </label>
+      </div>
+
+      <label class="campo">
+        <span>Detalle (presentación / familia)</span>
+        <input type="text" [(ngModel)]="detalle" name="detalle" maxlength="60" (ngModelChange)="dibujar()" />
+      </label>
+
+      <div class="fila-dos">
+        <label class="campo">
+          <span>Precio actual (S/)</span>
+          <input type="number" step="0.10" min="0" [(ngModel)]="precio" name="precio" (ngModelChange)="dibujar()" />
+        </label>
+        <label class="campo">
+          <span>Precio anterior (opcional)</span>
+          <input type="number" step="0.10" min="0" [(ngModel)]="precioAnterior" name="precioAnterior" (ngModelChange)="dibujar()" />
+        </label>
+      </div>
+
+      <label class="campo">
+        <span>Texto del botón inferior</span>
+        <input type="text" [(ngModel)]="llamadoAccion" name="llamadoAccion" maxlength="38" (ngModelChange)="dibujar()" />
+      </label>
+
+      <div class="acciones">
+        <button type="button" class="btn-primario" (click)="descargarPng()">Descargar PNG 1080×1920</button>
+        <button *ngIf="puedeCompartir" type="button" class="btn-secundario" (click)="compartir()">Compartir</button>
+        <button type="button" class="btn-secundario" (click)="copiarTexto()">Copiar texto</button>
+      </div>
+    </div>
+
+    <div class="png-card preview-card">
+      <h2>Vista previa (9:16)</h2>
+      <div class="canvas-wrap">
+        <canvas #canvasEstado aria-label="Vista previa del estado de WhatsApp"></canvas>
+      </div>
+    </div>
+  </div>
+</section>

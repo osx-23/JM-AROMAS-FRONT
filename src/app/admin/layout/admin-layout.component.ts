@@ -24,6 +24,7 @@ export class AdminLayoutComponent implements OnInit {
     { titulo:'Ventas y pedidos', ruta:'/admin/ventas-pedidos', icono:'◇' },
     { titulo:'Métodos de pago', ruta:'/admin/metodos-pago', icono:'▤' },
     { titulo:'Gestión de productos', ruta:'/admin/productos', icono:'▥' },
+    { titulo:'Estados PNG', ruta:'/admin/generador-estado', icono:'◰' },
     { titulo:'Boletas electrónicas', ruta:'/admin/boletas', icono:'▤' }
   ];
 

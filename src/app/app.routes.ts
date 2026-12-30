@@ -70,6 +70,13 @@ export const routes: Routes = [
           .then(m => m.BarcodeAdminComponent)
       },
       {
+        path: 'generador-estado',
+        canActivate: [adminGuard],
+        title: 'JM Aromas | Generador de estados PNG',
+        loadComponent: () => import('./admin/estados-png/generador-estado-png.component')
+          .then(m => m.GeneradorEstadoPngComponent)
+      },
+      {
         path: 'boletas',
         canActivate: [adminGuard],
         title: 'JM Aromas | Boletas electrónicas',
