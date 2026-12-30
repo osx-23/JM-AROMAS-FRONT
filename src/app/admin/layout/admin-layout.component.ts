@@ -34,7 +34,8 @@ export class AdminLayoutComponent implements OnInit {
 
   ngOnInit():void {
     // Solo persiste la preferencia visual, nunca credenciales.
-    try { this.minimizado=localStorage.getItem('jm-admin-menu-minimizado')==='true'; }\n    catch { this.minimizado=false; }
+    try { this.minimizado=localStorage.getItem('jm-admin-menu-minimizado')==='true'; }
+    catch { this.minimizado=false; }
   }
   alternarMenu():void {
     this.minimizado=!this.minimizado;
