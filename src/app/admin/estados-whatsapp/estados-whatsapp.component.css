@@ -1,0 +1,267 @@
+.wa-page {
+  padding: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.wa-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.wa-header h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.wa-header p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.95rem;
+}
+
+.wa-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.chip {
+  font-size: 0.8rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #4b5563;
+  border: 1px solid #e5e7eb;
+}
+
+.chip.ok {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.alerta {
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.alerta-error {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.alerta-ok {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.wa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.wa-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.85rem;
+  padding: 1.25rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.wa-card h2 {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+  color: #111827;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+.campo small {
+  color: #6b7280;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.92rem;
+  font-family: inherit;
+  color: #111827;
+  background: #ffffff;
+}
+
+.fila-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .fila-dos {
+    grid-template-columns: 1fr;
+  }
+}
+
+.preview-img {
+  margin-bottom: 0.9rem;
+  border-radius: 0.6rem;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  max-height: 220px;
+  display: flex;
+  justify-content: center;
+  background: #f9fafb;
+}
+
+.preview-img img {
+  max-height: 220px;
+  width: auto;
+  object-fit: contain;
+}
+
+.aviso-riesgo {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  margin: 0 0 0.9rem;
+}
+
+.btn-primario,
+.btn-secundario {
+  border-radius: 0.5rem;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.btn-primario {
+  width: 100%;
+  background: #111827;
+  color: #ffffff;
+  border: none;
+}
+
+.btn-secundario {
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid #d1d5db;
+}
+
+.btn-primario:disabled,
+.btn-secundario:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vacio {
+  color: #6b7280;
+  font-size: 0.92rem;
+  margin: 0.5rem 0;
+}
+
+.estado-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.65rem;
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.estado-cabecera {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+}
+
+.estado-meta {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 0.15rem;
+}
+
+.badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.badge[data-estado="PROGRAMADO"] { background: #eff6ff; color: #1d4ed8; }
+.badge[data-estado="PUBLICADO"],
+.badge[data-estado="RECORDATORIO_ENVIADO"] { background: #ecfdf5; color: #065f46; }
+.badge[data-estado="ERROR"] { background: #fef2f2; color: #991b1b; }
+.badge[data-estado="CANCELADO"] { background: #f3f4f6; color: #6b7280; }
+
+.estado-texto {
+  white-space: pre-wrap;
+  font-size: 0.88rem;
+  color: #374151;
+  margin: 0 0 0.6rem;
+}
+
+.estado-error {
+  font-size: 0.82rem;
+  color: #991b1b;
+  background: #fef2f2;
+  padding: 0.4rem 0.55rem;
+  border-radius: 0.4rem;
+  margin: 0 0 0.6rem;
+}
+
+.estado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.btn-mini {
+  font-size: 0.78rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.4rem;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #1f2937;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-mini-ok {
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+.btn-mini-peligro {
+  border-color: #fca5a5;
+  color: #991b1b;
+}

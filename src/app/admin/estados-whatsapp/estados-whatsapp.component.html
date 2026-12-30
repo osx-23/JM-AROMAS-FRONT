@@ -1,0 +1,129 @@
+<section class="wa-page">
+  <header class="wa-header">
+    <div>
+      <h1>Estados de WhatsApp</h1>
+      <p>Programa publicaciones de tus productos usando recordatorio seguro por correo o un adaptador QR opcional.</p>
+    </div>
+    <button type="button" class="btn-secundario" (click)="cargar()" [disabled]="cargando">
+      {{ cargando ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </header>
+
+  <div *ngIf="config" class="wa-status-bar">
+    <span class="chip" [class.ok]="config.recordatorioCorreoConfigurado">
+      Correo: {{ config.recordatorioCorreoConfigurado ? 'Listo' : 'Sin SMTP' }}
+    </span>
+    <span class="chip" [class.ok]="config.evolutionApiConfigurado">
+      Evolution API: {{ config.evolutionApiConfigurado ? 'Configurado' : 'No configurado' }}
+    </span>
+    <span class="chip" [class.ok]="config.wahaConfigurado">
+      WAHA: {{ config.wahaConfigurado ? 'Configurado' : 'No configurado' }}
+    </span>
+  </div>
+
+  <div *ngIf="error" class="alerta alerta-error" role="alert">{{ error }}</div>
+  <div *ngIf="mensaje" class="alerta alerta-ok" role="status">{{ mensaje }}</div>
+
+  <div class="wa-grid">
+    <form class="wa-card" (ngSubmit)="programar()">
+      <h2>Programar nuevo estado</h2>
+
+      <label class="campo">
+        <span>Elegir producto del catálogo (opcional)</span>
+        <select [(ngModel)]="productoId" name="productoId" (change)="alSeleccionarProducto()">
+          <option value="">— Estado personalizado —</option>
+          <option *ngFor="let p of productos" [value]="p.id">
+            {{ p.nombre }} · S/ {{ p.precio | number:'1.2-2' }}
+          </option>
+        </select>
+      </label>
+
+      <label class="campo">
+        <span>Título interno</span>
+        <input type="text" [(ngModel)]="titulo" name="titulo" maxlength="120"
+          placeholder="Ej. Promo Perfume Floral 100 ml" required />
+      </label>
+
+      <label class="campo">
+        <span>Texto del estado <small>({{ texto.length }}/1500)</small></span>
+        <textarea [(ngModel)]="texto" name="texto" rows="6" maxlength="1500"
+          placeholder="Escribe el mensaje que acompañará la foto del producto..." required></textarea>
+      </label>
+
+      <label class="campo">
+        <span>URL de imagen (opcional)</span>
+        <input type="url" [(ngModel)]="imagenUrl" name="imagenUrl"
+          placeholder="https://... (se completa al elegir un producto)" />
+      </label>
+
+      <div *ngIf="imagenUrl" class="preview-img">
+        <img [src]="imagenUrl" [alt]="titulo || 'Vista previa del estado'" />
+      </div>
+
+      <div class="fila-dos">
+        <label class="campo">
+          <span>Canal de envío</span>
+          <select [(ngModel)]="canal" name="canal">
+            <option value="RECORDATORIO">Recordatorio por correo (seguro)</option>
+            <option value="EVOLUTION_API">Evolution API (QR no oficial)</option>
+            <option value="WAHA">WAHA (QR no oficial)</option>
+          </select>
+        </label>
+
+        <label class="campo">
+          <span>Fecha y hora (Lima)</span>
+          <input type="datetime-local" [(ngModel)]="programadoLocal" name="programadoLocal" required />
+        </label>
+      </div>
+
+      <p *ngIf="canal !== 'RECORDATORIO'" class="aviso-riesgo">
+        Este canal usa una sesión QR no oficial y conlleva riesgo de bloqueo en WhatsApp. Úsalo con moderación.
+      </p>
+
+      <button type="submit" class="btn-primario" [disabled]="guardando">
+        {{ guardando ? 'Programando…' : 'Programar estado' }}
+      </button>
+    </form>
+
+    <div class="wa-card">
+      <h2>Cola y historial</h2>
+
+      <p *ngIf="!cargando && estados.length === 0" class="vacio">
+        Aún no hay estados programados. Elige un producto a la izquierda para crear el primero.
+      </p>
+
+      <article *ngFor="let item of estados" class="estado-item">
+        <div class="estado-cabecera">
+          <div>
+            <strong>{{ item.titulo }}</strong>
+            <div class="estado-meta">
+              {{ item.programadoPara | date:'dd/MM/yyyy HH:mm':'America/Lima' }} · {{ etiquetaCanal(item.canal) }}
+            </div>
+          </div>
+          <span class="badge" [attr.data-estado]="item.estado">{{ etiquetaEstado(item.estado) }}</span>
+        </div>
+
+        <p class="estado-texto">{{ item.texto }}</p>
+
+        <p *ngIf="item.ultimoError" class="estado-error">{{ item.ultimoError }}</p>
+
+        <div class="estado-acciones">
+          <button type="button" class="btn-mini" (click)="copiarTexto(item.texto)">Copiar texto</button>
+          <a *ngIf="item.imagenUrl" class="btn-mini" [href]="item.imagenUrl" target="_blank" rel="noopener noreferrer">
+            Ver imagen
+          </a>
+          <button *ngIf="item.estado === 'PROGRAMADO' || item.estado === 'ERROR'"
+            type="button" class="btn-mini btn-mini-ok" [disabled]="procesandoId === item.id"
+            (click)="ejecutarAhora(item)">
+            Ejecutar ahora
+          </button>
+          <button *ngIf="item.estado === 'PROGRAMADO' || item.estado === 'ERROR'"
+            type="button" class="btn-mini btn-mini-peligro" [disabled]="procesandoId === item.id"
+            (click)="cancelar(item)">
+            Cancelar
+          </button>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>

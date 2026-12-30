@@ -24,6 +24,7 @@ export class AdminLayoutComponent implements OnInit {
     { titulo:'Ventas y pedidos', ruta:'/admin/ventas-pedidos', icono:'◇' },
     { titulo:'Métodos de pago', ruta:'/admin/metodos-pago', icono:'▤' },
     { titulo:'Gestión de productos', ruta:'/admin/productos', icono:'▥' },
+    { titulo:'Estados WhatsApp', ruta:'/admin/estados-whatsapp', icono:'◉' },
     { titulo:'Boletas electrónicas', ruta:'/admin/boletas', icono:'▤' }
   ];
 
@@ -33,8 +34,7 @@ export class AdminLayoutComponent implements OnInit {
 
   ngOnInit():void {
     // Solo persiste la preferencia visual, nunca credenciales.
-    try { this.minimizado=localStorage.getItem('jm-admin-menu-minimizado')==='true'; }
-    catch { this.minimizado=false; }
+    try { this.minimizado=localStorage.getItem('jm-admin-menu-minimizado')==='true'; }\n    catch { this.minimizado=false; }
   }
   alternarMenu():void {
     this.minimizado=!this.minimizado;

@@ -70,6 +70,13 @@ export const routes: Routes = [
           .then(m => m.BarcodeAdminComponent)
       },
       {
+        path: 'estados-whatsapp',
+        canActivate: [adminGuard],
+        title: 'JM Aromas | Estados WhatsApp',
+        loadComponent: () => import('./admin/estados-whatsapp/estados-whatsapp.component')
+          .then(m => m.EstadosWhatsappComponent)
+      },
+      {
         path: 'boletas',
         canActivate: [adminGuard],
         title: 'JM Aromas | Boletas electrónicas',
